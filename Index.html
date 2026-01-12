@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Virtual Pet Pou</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            touch-action: manipulation;
+            background: #f0f4f8;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .pou-container {
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .bouncing {
+            animation: bounce 0.6s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-20px); }
+        }
+
+        .stat-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.5s ease-out;
+        }
+
+        .action-btn {
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+        }
+
+        .sleeping {
+            filter: brightness(0.5);
+        }
+
+        #particle-container {
+            position: absolute;
+            pointer-events: none;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-blue-100">
+
+    <div class="bg-white p-6 rounded-3xl shadow-2xl w-full max-w-md mx-4 relative">
+        <!-- Header Stats -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="text-xl font-bold text-gray-700">Level: <span id="level">1</span></div>
+            <div class="text-right">
+                <div class="text-sm font-bold text-yellow-600">Koin: <span id="coins">0</span></div>
+            </div>
+        </div>
+
+        <!-- Status Bars -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <div>
+                <div class="text-xs font-bold text-gray-500 mb-1">LAPAR</div>
+                <div class="stat-bar"><div id="hunger-bar" class="stat-fill bg-orange-400" style="width: 100%"></div></div>
+            </div>
+            <div>
+                <div class="text-xs font-bold text-gray-500 mb-1">SENANG</div>
+                <div class="stat-bar"><div id="happy-bar" class="stat-fill bg-pink-400" style="width: 100%"></div></div>
+            </div>
+            <div>
+                <div class="text-xs font-bold text-gray-500 mb-1">ENERGI</div>
+                <div class="stat-bar"><div id="energy-bar" class="stat-fill bg-yellow-400" style="width: 100%"></div></div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div id="game-screen" class="relative flex flex-col items-center justify-center h-64 bg-sky-50 rounded-2xl border-4 border-sky-100 transition-colors duration-500">
+            <div id="particle-container"></div>
+            
+            <div id="pou" class="pou-container w-40 h-40 cursor-pointer">
+                <!-- Pou SVG Character -->
+                <svg viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Body -->
+                    <path id="pou-body" d="M100,20 C40,20 10,80 10,120 C10,160 50,175 100,175 C150,175 190,160 190,120 C190,80 160,20 100,20 Z" fill="#b8935c" stroke="#8d6e3e" stroke-width="4"/>
+                    
+                    <!-- Eyes Group -->
+                    <g id="eyes">
+                        <!-- Left Eye -->
+                        <circle cx="70" cy="85" r="20" fill="white" />
+                        <circle id="pupil-l" cx="75" cy="85" r="8" fill="black" />
+                        <!-- Right Eye -->
+                        <circle cx="130" cy="85" r="20" fill="white" />
+                        <circle id="pupil-r" cx="125" cy="85" r="8" fill="black" />
+                    </g>
+
+                    <!-- Sleeping Eyes (Hidden by default) -->
+                    <g id="eyes-closed" style="display: none;">
+                        <path d="M55,85 Q70,95 85,85" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M115,85 Q130,95 145,85" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Mouth -->
+                    <path id="mouth" d="M85,130 Q100,140 115,130" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" />
+                </svg>
+            </div>
+            
+            <div id="status-text" class="absolute bottom-2 text-sm font-bold text-gray-400 italic">Pou sedang santai...</div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="grid grid-cols-3 gap-4 mt-8">
+            <button onclick="feed()" class="action-btn bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-2xl font-bold shadow-lg flex flex-col items-center">
+                <span>🍎</span>
+                Makan
+            </button>
+            <button onclick="play()" class="action-btn bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold shadow-lg flex flex-col items-center">
+                <span>🎾</span>
+                Main
+            </button>
+            <button id="sleep-btn" onclick="toggleSleep()" class="action-btn bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl font-bold shadow-lg flex flex-col items-center">
+                <span id="sleep-icon">🌙</span>
+                <span id="sleep-text">Tidur</span>
+            </button>
+        </div>
+
+        <div class="mt-6 text-center text-xs text-gray-400">
+            Klik Pou untuk mendapatkan koin dan exp!
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let stats = {
+            hunger: 100,
+            happy: 80,
+            energy: 90,
+            level: 1,
+            exp: 0,
+            coins: 0,
+            isSleeping: false
+        };
+
+        // DOM Elements
+        const hungerBar = document.getElementById('hunger-bar');
+        const happyBar = document.getElementById('happy-bar');
+        const energyBar = document.getElementById('energy-bar');
+        const levelEl = document.getElementById('level');
+        const coinsEl = document.getElementById('coins');
+        const pou = document.getElementById('pou');
+        const eyesOpen = document.getElementById('eyes');
+        const eyesClosed = document.getElementById('eyes-closed');
+        const mouth = document.getElementById('mouth');
+        const gameScreen = document.getElementById('game-screen');
+        const statusText = document.getElementById('status-text');
+
+        // Main Game Loop (Decrease stats over time)
+        setInterval(() => {
+            if (!stats.isSleeping) {
+                updateStat('hunger', -1);
+                updateStat('happy', -0.5);
+                updateStat('energy', -0.3);
+            } else {
+                updateStat('energy', 3);
+                updateStat('hunger', -0.5);
+            }
+            checkMood();
+            renderBars();
+        }, 3000);
+
+        function updateStat(name, value) {
+            stats[name] = Math.max(0, Math.min(100, stats[name] + value));
+        }
+
+        function renderBars() {
+            hungerBar.style.width = stats.hunger + '%';
+            happyBar.style.width = stats.happy + '%';
+            energyBar.style.width = stats.energy + '%';
+            levelEl.innerText = stats.level;
+            coinsEl.innerText = stats.coins;
+        }
+
+        function checkMood() {
+            if (stats.isSleeping) return;
+
+            if (stats.hunger < 30 || stats.happy < 30) {
+                // Sad face
+                mouth.setAttribute('d', 'M85,140 Q100,130 115,140');
+                statusText.innerText = "Pou merasa tidak enak...";
+            } else {
+                // Happy face
+                mouth.setAttribute('d', 'M85,130 Q100,140 115,130');
+                statusText.innerText = "Pou sedang senang!";
+            }
+        }
+
+        // Actions
+        function feed() {
+            if (stats.isSleeping) return;
+            if (stats.hunger >= 100) {
+                showMessage("Pou kenyang!");
+                return;
+            }
+            updateStat('hunger', 20);
+            gainExp(10);
+            createFloatingText("🍎 +20", "text-orange-600");
+            animateAction();
+        }
+
+        function play() {
+            if (stats.isSleeping) return;
+            if (stats.energy < 15) {
+                showMessage("Pou terlalu lelah!");
+                return;
+            }
+            updateStat('happy', 25);
+            updateStat('energy', -10);
+            gainExp(15);
+            createFloatingText("🎾 +25", "text-pink-600");
+            animateAction();
+        }
+
+        function toggleSleep() {
+            stats.isSleeping = !stats.isSleeping;
+            const btnText = document.getElementById('sleep-text');
+            const btnIcon = document.getElementById('sleep-icon');
+
+            if (stats.isSleeping) {
+                gameScreen.classList.add('sleeping');
+                btnText.innerText = "Bangun";
+                btnIcon.innerText = "☀️";
+                eyesOpen.style.display = 'none';
+                eyesClosed.style.display = 'block';
+                statusText.innerText = "Zzzzz...";
+                pou.classList.remove('bouncing');
+            } else {
+                gameScreen.classList.remove('sleeping');
+                btnText.innerText = "Tidur";
+                btnIcon.innerText = "🌙";
+                eyesOpen.style.display = 'block';
+                eyesClosed.style.display = 'none';
+                statusText.innerText = "Pou bangun!";
+                checkMood();
+            }
+        }
+
+        function gainExp(amount) {
+            stats.exp += amount;
+            if (stats.exp >= stats.level * 100) {
+                stats.level++;
+                stats.exp = 0;
+                showMessage("LEVEL UP! 🎉");
+                // Efek visual level up
+                gameScreen.classList.add('bg-yellow-100');
+                setTimeout(() => gameScreen.classList.remove('bg-yellow-100'), 1000);
+            }
+            renderBars();
+        }
+
+        // Interaction
+        pou.addEventListener('click', () => {
+            if (stats.isSleeping) return;
+            stats.coins += 1;
+            gainExp(2);
+            createFloatingText("🪙 +1", "text-yellow-600");
+            
+            // Bounce effect
+            pou.classList.add('bouncing');
+            setTimeout(() => pou.classList.remove('bouncing'), 600);
+            renderBars();
+        });
+
+        // UI Helpers
+        function animateAction() {
+            pou.style.transform = "scale(1.2)";
+            setTimeout(() => {
+                pou.style.transform = "scale(1)";
+            }, 200);
+        }
+
+        function createFloatingText(text, colorClass) {
+            const el = document.createElement('div');
+            el.className = `absolute font-bold ${colorClass} transition-all duration-1000 pointer-events-none`;
+            el.innerText = text;
+            el.style.left = '50%';
+            el.style.top = '50%';
+            el.style.transform = 'translate(-50%, -50%)';
+            
+            document.getElementById('particle-container').appendChild(el);
+            
+            setTimeout(() => {
+                el.style.top = '10%';
+                el.style.opacity = '0';
+            }, 10);
+            
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showMessage(msg) {
+            statusText.innerText = msg;
+            setTimeout(checkMood, 2000);
+        }
+
+        // Initialize
+        renderBars();
+        checkMood();
+    </script>
+</body>
+</html>
